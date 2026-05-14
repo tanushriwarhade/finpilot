@@ -1,0 +1,6 @@
+{
+  "name": "FinPilot AI",
+  "description": "Your Personal AI CFO - An intelligent finance platform that tracks, predicts, and guides your financial journey using AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["AI Finance tracking", "Predictive modeling", "Behavioral insights"]
+}

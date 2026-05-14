@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- User Profile ---
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['healthScore', 'currency', 'settings', 'updatedAt', 'displayName'])
+      );
+      
+      function isValidUser(data) {
+        return data.uid == request.auth.uid &&
+          data.email is string &&
+          data.healthScore is number &&
+          data.healthScore >= 0 && data.healthScore <= 100;
+      }
+    }
+
+    // --- Transactions ---
+    match /transactions/{transactionId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidTransaction(incoming());
+      allow update: if isSignedIn() && existing().userId == request.auth.uid && incoming().userId == request.auth.uid && isValidTransaction(incoming());
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidTransaction(data) {
+        return data.userId == request.auth.uid &&
+          data.amount is number &&
+          data.type in ['income', 'expense'] &&
+          data.merchant is string && data.merchant.size() <= 200 &&
+          data.category is string && data.category.size() <= 100;
+      }
+    }
+
+    // --- Budgets ---
+    match /budgets/{budgetId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidBudget(incoming());
+      allow update: if isSignedIn() && existing().userId == request.auth.uid && incoming().userId == request.auth.uid && isValidBudget(incoming());
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidBudget(data) {
+        return data.userId == request.auth.uid &&
+          data.category is string &&
+          data.limit is number &&
+          data.period in ['monthly', 'weekly'];
+      }
+    }
+
+    // --- Simulations ---
+    match /simulations/{simulationId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidSimulation(incoming());
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidSimulation(data) {
+        return data.userId == request.auth.uid &&
+          data.name is string && data.name.size() <= 100;
+      }
+    }
+
+    // --- Insights ---
+    match /insights/{insightId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidInsight(incoming());
+      allow update: if isSignedIn() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidInsight(data) {
+        return data.userId == request.auth.uid &&
+          data.type in ['pattern', 'alert', 'advice'] &&
+          data.message is string && data.message.size() <= 1000;
+      }
+    }
+  }
+}

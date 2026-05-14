@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Extended user information and financial health metrics",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "healthScore": { "type": "number", "description": "AI-calculated financial health score (0-100)" },
+        "currency": { "type": "string", "description": "User's preferred currency" },
+        "settings": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "healthScore"]
+    },
+    "Transaction": {
+      "title": "Transaction Record",
+      "description": "A single financial transaction",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "merchant": { "type": "string" },
+        "category": { "type": "string" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "date": { "type": "string", "format": "date-time" },
+        "rawText": { "type": "string", "description": "Original text if parsed from AI" },
+        "isAIAutoCategorized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "type", "date"]
+    },
+    "Budget": {
+      "title": "Budget Plan",
+      "description": "Budget limits for specific categories",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "limit": { "type": "number" },
+        "period": { "type": "string", "enum": ["monthly", "weekly"] },
+        "spent": { "type": "number" }
+      },
+      "required": ["userId", "category", "limit", "period"]
+    },
+    "Simulation": {
+      "title": "What-If Simulation",
+      "description": "Stored financial scenarios",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "impact": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name"]
+    },
+    "Insight": {
+      "title": "AI Insight",
+      "description": "Generated financial advice and patterns",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["pattern", "alert", "advice"] },
+        "message": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "message", "type"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Global transactions list"
+    },
+    "budgets/{budgetId}": {
+      "schema": "Budget",
+      "description": "Budget limits"
+    },
+    "simulations/{simulationId}": {
+      "schema": "Simulation",
+      "description": "User simulations"
+    },
+    "insights/{insightId}": {
+      "schema": "Insight",
+      "description": "AI-generated insights"
+    }
+  }
+}
